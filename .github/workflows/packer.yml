@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: ubuntu24-cloudinit
+          - name: ubuntu24-cloudimg
             dir: ubuntu
             packer_vars: >-
               -var "source_url=https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"

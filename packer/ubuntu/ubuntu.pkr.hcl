@@ -25,9 +25,10 @@ variable "packages" {
 }
 
 source "qemu" "ubuntu" {
-  iso_url      = var.source_url
-  iso_checksum = var.source_checksum
-  disk_image   = true
+  iso_url          = var.source_url
+  iso_checksum     = var.source_checksum
+  disk_image       = true
+  skip_resize_disk = true
 
   output_directory = "output"
   vm_name          = var.output_name
