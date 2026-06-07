@@ -10,10 +10,10 @@ env:
     | File | Upstream | Changes |
     |------|----------|---------|
     | `ubuntu-noble-server-cloudimg-amd64.qcow2` | [Ubuntu 24.04 Server](https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img) | +`qemu-guest-agent` |
-    | `talos-v1.13.3-nocloud-amd64.raw.xz` | [Talos v1.13.3 nocloud](https://factory.talos.dev/image/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515/v1.13.3/nocloud-amd64.raw.xz) | +`qemu-guest-agent` extension |
+    | `talos-v1.13.3-nocloud-amd64.qcow2` | [Talos v1.13.3 nocloud](https://factory.talos.dev/image/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515/v1.13.3/nocloud-amd64.raw.xz) | +`qemu-guest-agent` extension, converted from `raw.xz` to `qcow2` |
 
     Image include cloud-init and are ready for use with Proxmox, libvirt, or any KVM-based platform.
-    The Talos image is mirrored as-is from the Talos Image Factory (it is not rebuilt with Packer).
+    The Talos image is mirrored from the Talos Image Factory and only repacked from `raw.xz` to `qcow2` (not rebuilt with Packer).
     
 jobs:
   build:
@@ -53,21 +53,27 @@ jobs:
           path: packer/${{ matrix.dir }}/output/*.qcow2
 
   talos:
-    # Mirror the Talos Image Factory build into our releases so it stays
-    # reachable from servers that cannot pull from factory.talos.dev.
-    # No Packer step: the factory image already ships the qemu-guest-agent
-    # extension, so we just download and re-publish it unchanged.
     runs-on: ubuntu-latest
     steps:
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y xz-utils qemu-utils
+
       - name: Download Talos factory image
         run: |
           curl -fL --retry 3 -o talos-v1.13.3-nocloud-amd64.raw.xz \
             "https://factory.talos.dev/image/ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515/v1.13.3/nocloud-amd64.raw.xz"
 
+      - name: Convert to qcow2 for Proxmox
+        run: |
+          xz -d talos-v1.13.3-nocloud-amd64.raw.xz
+          qemu-img convert -f raw -O qcow2 -c \
+            talos-v1.13.3-nocloud-amd64.raw \
+            talos-v1.13.3-nocloud-amd64.qcow2
+
       - uses: actions/upload-artifact@v7
         with:
           name: talos-nocloud
-          path: talos-v1.13.3-nocloud-amd64.raw.xz
+          path: talos-v1.13.3-nocloud-amd64.qcow2
 
   release:
     needs: [build, talos]
